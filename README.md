@@ -33,6 +33,21 @@ Para cambiar de mapa más adelante: botón 🗺️.
 - Una CSP (`default-src 'self'`) impide que la página se conecte a cualquier otro dominio.
 - El historial de tramos y el mapa quedan sólo en el teléfono.
 
+## 🗺️ Generar el mapa (`.pmtiles`)
+La app usa el esquema de **Protomaps Basemap v4** (gratis, datos de OpenStreetMap).
+```bash
+# 1. CLI de pmtiles (binario único)
+gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz'
+tar xzf go-pmtiles_*_Linux_x86_64.tar.gz pmtiles && sudo mv pmtiles /usr/local/bin/
+
+# 2. Elegí un build diario en https://maps.protomaps.com/builds (fecha AAAAMMDD)
+#    y el recuadro de tu zona en https://bboxfinder.com (oeste,sur,este,norte)
+pmtiles extract https://build.protomaps.com/AAAAMMDD.pmtiles zona-mapa.pmtiles \
+  --bbox=OESTE,SUR,ESTE,NORTE --maxzoom=15 --dry-run   # muestra el tamaño sin descargar
+# Si está bien, repetí sin --dry-run. Para un archivo más chico: --maxzoom=14
+```
+Después pasalo al celu y elegilo desde la app (botón 🗺️ o la pantalla inicial).
+
 ## 🛠️ Desarrollo en la PC
 ```bash
 pnpm install

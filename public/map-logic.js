@@ -164,12 +164,16 @@ function crearEstilo(basemapUrl) {
       "recorrido-actual": { type: "geojson", data: { type: "FeatureCollection", features: [] } }
     },
     layers: [
-      { id: "fondo", type: "background", paint: { "background-color": "#080808" } },
-      { id: "zonas-verdes", type: "fill", source: "basemap", "source-layer": "land", filter: ["match", ["get", "kind"], ["park", "forest", "nature_reserve", "grass"], true, false], paint: { "fill-color": "#145a29", "fill-opacity": 0.8 } },
-      { id: "agua-poligonos", type: "fill", source: "basemap", "source-layer": "water_polygons", paint: { "fill-color": "#005579" } },
-      { id: "agua-lineas", type: "line", source: "basemap", "source-layer": "water_lines", paint: { "line-color": "#005579", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 3] } },
+      // Esquema de capas: Protomaps Basemap v4 (https://docs.protomaps.com/basemaps/layers)
+      // Fondo = agua (océano); "earth" pinta la tierra encima.
+      { id: "fondo", type: "background", paint: { "background-color": "#003a52" } },
+      { id: "tierra", type: "fill", source: "basemap", "source-layer": "earth", paint: { "fill-color": "#080808" } },
+      { id: "zonas-verdes", type: "fill", source: "basemap", "source-layer": "landuse", filter: ["in", ["get", "kind"], ["literal", ["park", "forest", "wood", "nature_reserve", "national_park", "grass", "meadow", "garden"]]], paint: { "fill-color": "#145a29", "fill-opacity": 0.8 } },
+      { id: "agua-poligonos", type: "fill", source: "basemap", "source-layer": "water", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#005579" } },
+      { id: "agua-lineas", type: "line", source: "basemap", "source-layer": "water", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#005579", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 3] } },
       {
-        id: "nombres-rios", type: "symbol", source: "basemap", "source-layer": "water_lines_labels", minzoom: 6,
+        id: "nombres-rios", type: "symbol", source: "basemap", "source-layer": "water", minzoom: 8,
+        filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "name"]],
         layout: {
           "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 8, 10, 14, 14],
@@ -178,25 +182,33 @@ function crearEstilo(basemapUrl) {
         paint: { "text-color": "#75c4ff", "text-halo-color": "#080808", "text-halo-width": 1.5 }
       },
       {
-        id: "nombres-lagunas", type: "symbol", source: "basemap", "source-layer": "water_polygons_labels", minzoom: 13,
+        id: "nombres-lagunas", type: "symbol", source: "basemap", "source-layer": "water", minzoom: 11,
+        filter: ["all", ["==", ["geometry-type"], "Point"], ["has", "name"]],
         layout: {
           "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 13, 11, 14, 14], "symbol-placement": "point"
+          "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 14, 14], "symbol-placement": "point"
         },
         paint: { "text-color": "#75c4ff", "text-halo-color": "#080808", "text-halo-width": 1.5 }
       },
       {
-        id: "vias-lineas", type: "line", source: "basemap", "source-layer": "streets", paint: {
-          "line-color": ["match", ["get", "kind"], "motorway", "#ff9e17", "trunk", "#fbd060", "primary", "#fbd060", "secondary", "#cac6cd", "tertiary", "#a1a6ad", "track", "#ab8f68", "path", "#d1c4b2", "#999"],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "kind"], "motorway", 3, "trunk", 2.5, "primary", 2, "secondary", 1.5, "track", 0.3, 0.5], 15, ["match", ["get", "kind"], "motorway", 10, "trunk", 8, "primary", 7, "secondary", 5, "tertiary", 4, "track", 2, 1.5]]
+        // kind_detail trae el tipo OSM (motorway, trunk...); kind agrupa (highway, major_road...)
+        id: "vias-lineas", type: "line", source: "basemap", "source-layer": "roads",
+        filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road", "path"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["match", ["get", "kind_detail"], ["motorway", "motorway_link"], "#ff9e17", ["trunk", "trunk_link", "primary", "primary_link"], "#fbd060", ["secondary", "secondary_link"], "#cac6cd", ["tertiary", "tertiary_link"], "#a1a6ad", "track", "#ab8f68", ["path", "footway", "cycleway"], "#d1c4b2", "#777"],
+          "line-width": ["interpolate", ["linear"], ["zoom"],
+            6, ["match", ["get", "kind_detail"], "motorway", 1.5, ["trunk", "primary"], 1, 0.3],
+            10, ["match", ["get", "kind_detail"], "motorway", 3, "trunk", 2.5, "primary", 2, "secondary", 1.5, "track", 0.3, 0.5],
+            15, ["match", ["get", "kind_detail"], "motorway", 10, "trunk", 8, "primary", 7, "secondary", 5, "tertiary", 4, "track", 2, 1.5]]
         }
       },
       { id: "ruta-linea", type: "line", source: "ruta-manual", paint: { "line-color": "#f1c40f", "line-width": 5, "line-dasharray": [2, 1] } },
       { id: "recorrido-actual", type: "line", source: "recorrido-actual", paint: { "line-color": "#007cff", "line-width": 4 } },
       { id: "peajes-circulo", type: "circle", source: "peajes-local", paint: { "circle-color": "#e74c3c", "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 11, 6, 14, 12], "circle-stroke-width": 1, "circle-stroke-color": "#fff" } },
       { id: "nafta-circulo", type: "circle", source: "nafta-local", paint: { "circle-color": "#27ae60", "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 11, 6, 14, 12], "circle-stroke-width": 1, "circle-stroke-color": "#fff" } },
-      { id: "nombres-calles", type: "symbol", source: "basemap", "source-layer": "street_labels", minzoom: 13, layout: { "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"], "text-size": ["match", ["get", "kind"], "motorway", 18, "trunk", 16, 12], "symbol-placement": "line" }, paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 1 } },
-      { id: "nombres-lugares", type: "symbol", source: "basemap", "source-layer": "place_labels", filter: ["in", ["get", "kind"], ["literal", ["city", "town", "village", "hamlet"]]], layout: { "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 6, 13, 10, 18, 14, 26], "text-padding": 20, "symbol-sort-key": ["match", ["get", "kind"], "city", 1, "town", 2, "village", 3, 4] }, paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 3 } },
+      { id: "nombres-calles", type: "symbol", source: "basemap", "source-layer": "roads", minzoom: 13, filter: ["has", "name"], layout: { "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"], "text-size": ["match", ["get", "kind_detail"], "motorway", 18, "trunk", 16, 12], "symbol-placement": "line" }, paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 1 } },
+      { id: "nombres-lugares", type: "symbol", source: "basemap", "source-layer": "places", filter: ["in", ["get", "kind_detail"], ["literal", ["city", "town", "village", "hamlet"]]], layout: { "text-field": ["get", "name"], "text-font": ["Open-Sans-Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 6, 13, 10, 18, 14, 26], "text-padding": 20, "symbol-sort-key": ["match", ["get", "kind_detail"], "city", 1, "town", 2, "village", 3, 4] }, paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 3 } },
       { id: "peajes-letra", type: "symbol", source: "peajes-local", minzoom: 12, layout: { "text-field": "$", "text-font": ["Open-Sans-Regular"], "text-size": 13 }, paint: { "text-color": "#fff" } },
       { id: "nafta-letra", type: "symbol", source: "nafta-local", minzoom: 12, layout: { "text-field": "N", "text-font": ["Open-Sans-Regular"], "text-size": 13 }, paint: { "text-color": "#fff" } },
       {
@@ -217,13 +229,12 @@ function crearEstilo(basemapUrl) {
           "text-offset": [0, 1.5], "text-anchor": "top"
         },
         paint: { "text-color": "#ffffff", "text-halo-color": "#000000", "text-halo-width": 1 },
-        filter: [
-          "any",
-          ["in", ["get", "amenity"], ["literal", ["hospital", "police", "pharmacy", "clinic"]]],
-          ["in", ["get", "shop"], ["literal", ["motorcycle", "car_repair", "car_parts"]]],
-          ["in", ["get", "tourism"], ["literal", ["viewpoint", "attraction", "camp_site", "picnic_site"]]],
-          ["in", ["get", "highway"], ["literal", ["rest_area"]]]
-        ]
+        // Protomaps unifica amenity/shop/tourism en "kind"
+        filter: ["in", ["get", "kind"], ["literal", [
+          "hospital", "clinic", "pharmacy", "police", "fuel",
+          "motorcycle", "car_repair", "car_parts",
+          "viewpoint", "attraction", "camp_site", "picnic_site", "shelter", "drinking_water"
+        ]]]
       }
     ]
   };
@@ -238,7 +249,7 @@ function iniciarMapa(basemapUrl) {
     style: crearEstilo(basemapUrl),
     center: userPos,
     zoom: ultimaPos ? 10 : 4,
-    attributionControl: { compact: true, customAttribution: '© OpenStreetMap' }
+    attributionControl: { compact: true, customAttribution: '© OpenStreetMap · Protomaps' }
   });
 
   const geolocate = new maplibregl.GeolocateControl({
@@ -310,7 +321,7 @@ function onClickMapa(e) {
   let contenido = "";
 
   if (layerId === 'pois-viaje') {
-    const tipo = p.amenity || p.shop || p.tourism || "Lugar de interés";
+    const tipo = p.kind || "Lugar de interés";
     titulo = `📍 ${tipo.replace(/_/g, ' ')}`;
     contenido = `<div style="margin-top:5px;">${escapeHtml(p.name || "Sin nombre registrado")}</div>`;
   } else if (layerId === 'radares-circulo') {
