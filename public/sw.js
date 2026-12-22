@@ -2,7 +2,7 @@
 // Estrategia "cache first": si el archivo está en caché, NO se toca la red.
 // Para publicar una versión nueva, subí VERSION: el navegador detecta que
 // sw.js cambió, instala la caché nueva y borra la vieja.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `mapa-moto-${VERSION}`;
 
 const PRECACHE = [
